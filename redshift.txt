@@ -1,0 +1,68 @@
+-- creating tables on redshift
+-- Creating sales table 
+CREATE TABLE sales ( 
+order_id INT, 
+customer_id INT, 
+product_id INT, 
+quantity INT, 
+price DECIMAL(10,2), 
+order_date DATE, 
+timestamp TIMESTAMP, 
+processing_time TIMESTAMP, 
+load_time TIMESTAMP DEFAULT GETDATE() 
+); 
+
+-- Creating sales_staging table 
+CREATE TABLE sales_staging ( 
+order_id INT, 
+customer_id INT, 
+product_id INT, 
+quantity INT, 
+price DECIMAL(10,2), 
+order_date DATE, 
+timestamp TIMESTAMP, 
+processing_time TIMESTAMP 
+); 
+
+
+-- configure redshift copy command
+-- Creating a sql script copy_data.sql
+
+-- Copy data from S3 to staging 
+COPY sales_staging  
+FROM 's3://hellosss1234/raw-data/'  
+IAM_ROLE 'arn:aws:iam::1234:role/Redshift' 
+FORMAT AS JSON 'auto' 
+TIMEFORMAT 'auto'; 
+
+-- Insert into main table 
+INSERT INTO sales (order_id, customer_id, product_id, quantity, price, order_date, 
+timestamp, processing_time) 
+SELECT  
+order_id,  
+customer_id,  
+product_id,  
+quantity,  
+price,  
+order_date,  
+timestamp,  
+processing_time 
+FROM sales_staging;
+
+-- Clear staging table 
+TRUNCATE TABLE sales_staging; 
+
+-- Query And Analyse Data
+
+-- Total sales by product 
+SELECT product_id, SUM(quantity * price) as total_sales 
+FROM sales 
+GROUP BY product_id 
+ORDER BY total_sales DESC; 
+
+-- Daily sales summary 
+SELECT order_date, COUNT(*) as orders, SUM(quantity * price) as daily_revenue 
+FROM sales 
+GROUP BY order_date 
+ORDER BY order_date; 
+

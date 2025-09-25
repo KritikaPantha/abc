@@ -1,0 +1,28 @@
+# Automation with Lambda
+
+import boto3
+import json
+
+def lambda_handler(event, context):
+    redshift = boto3.client('redshift-data')
+
+    # Example COPY command 
+    sql = """
+    COPY sales_staging
+    FROM 's3://hellosss1234/raw-data/'
+    IAM_ROLE 'arn:aws:iam::1234:role/Redshift'
+    FORMAT AS JSON 'auto'
+    TIMEFORMAT 'auto';
+    """
+
+    response = redshift.execute_statement(
+        ClusterIdentifier='sales-data-cluster',
+        Database='salesdb',
+        DbUser='admin',   
+        Sql=sql
+    )
+
+    return {
+        'statusCode': 200,
+        'body': json.dumps('Data loaded to Redshift successfully!')
+    }
